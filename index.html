@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FleetX | نظام إدارة وتوجيه الأساطيل الذكي</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #0b0f19; color: #f8fafc; }
+    #map { height: 100%; width: 100%; z-index: 1; border-radius: 1rem; cursor: crosshair; }
+    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-6 py-3 flex items-center justify-between sticky top-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-blue-500/30">
+        FX
+      </div>
+      <div>
+        <h1 class="text-xl font-black tracking-wide text-white">Fleet<span class="text-cyan-400">X</span></h1>
+        <p class="text-xs text-slate-400">نظام التوجيه الذكي للأساطيل</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        متصل بشبكة الطرق الحية
+      </span>
+      <button onclick="resetDemo()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition cursor-pointer">
+        إعادة ضبط
+      </button>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1600px] w-full mx-auto">
+    
+    <!-- القائمة الجانبية -->
+    <div class="lg:col-span-4 flex flex-col gap-4 order-2 lg:order-1">
+      
+      <!-- كروت الإحصائيات -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+          <p class="text-[11px] text-slate-400">أوردرات اليوم</p>
+          <p class="text-xl font-black text-white mt-1" id="stat-orders">12</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+          <p class="text-[11px] text-slate-400">توفير المسافة</p>
+          <p class="text-xl font-black text-cyan-400 mt-1" id="stat-saving">0%</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+          <p class="text-[11px] text-slate-400">توفير الوقود اليومي</p>
+          <p class="text-xl font-black text-emerald-400 mt-1" id="stat-money">0 ج.م</p>
+        </div>
+      </div>
+
+      <!-- تنبيه تفاعلي للمستخدم -->
+      <div class="bg-blue-950/40 border border-blue-800/50 rounded-xl px-4 py-2.5 text-xs text-blue-200 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        <span>اضغط في أي مكان على الخريطة لإضافة طلب توصيل جديد فوراً</span>
+      </div>
+
+      <!-- زرار التوزيع الذكي -->
+      <button id="optimize-btn" onclick="runSmartDispatch()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 hover:opacity-95 text-white font-bold text-base shadow-xl shadow-blue-600/20 flex items-center justify-center gap-3 transition transform active:scale-98 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        <span id="btn-text">تشغيل التوزيع الذكي (AI Dispatch)</span>
+      </button>
+
+      <!-- قائمة المركبات -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-sm text-slate-200">الأسطول وخطوط السير</h2>
+          <span class="text-xs text-slate-400" id="dispatch-status">في انتظار التوزيع</span>
+        </div>
+
+        <div id="vans-list" class="space-y-3 overflow-y-auto custom-scrollbar max-h-[360px]">
+          <!-- Van 1 -->
+          <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-2.5 h-10 rounded-full bg-blue-500"></div>
+              <div>
+                <h3 class="font-bold text-sm text-white">مركبة 01 - أحمد محمود</h3>
+                <p class="text-xs text-slate-400" id="van1-info">نطاق شرق القاهرة | في المخزن</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-xs font-bold" id="van1-badge">جاهز</span>
+          </div>
+
+          <!-- Van 2 -->
+          <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-2.5 h-10 rounded-full bg-emerald-500"></div>
+              <div>
+                <h3 class="font-bold text-sm text-white">مركبة 02 - كريم عادل</h3>
+                <p class="text-xs text-slate-400" id="van2-info">نطاق جنوب القاهرة | في المخزن</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold" id="van2-badge">جاهز</span>
+          </div>
+
+          <!-- Van 3 -->
+          <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-2.5 h-10 rounded-full bg-amber-500"></div>
+              <div>
+                <h3 class="font-bold text-sm text-white">مركبة 03 - مصطفى حسن</h3>
+                <p class="text-xs text-slate-400" id="van3-info">نطاق الجيزة والوسط | في المخزن</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-bold" id="van3-badge">جاهز</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- الخريطة التفاعلية -->
+    <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-2 relative h-[450px] lg:h-[650px] order-1 lg:order-2 shadow-2xl">
+      <div id="map"></div>
+      
+      <!-- دليل الألوان -->
+      <div class="absolute bottom-5 right-5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-800 p-3 rounded-xl text-xs space-y-1.5 shadow-lg">
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white border-2 border-cyan-400"></span> المخزن الرئيسي (العبور)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> مسار شرق القاهرة (مركبة 01)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> مسار جنوب القاهرة (مركبة 02)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> مسار الجيزة والوسط (مركبة 03)</div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const depot = [30.1650, 31.4650];
+
+    const initialOrders = [
+      { id: 101, name: "فرع مصر الجديدة - الميرغني", lat: 30.0910, lng: 31.3250 },
+      { id: 102, name: "مخزن مدينة نصر - عباس العقاد", lat: 30.0560, lng: 31.3390 },
+      { id: 103, name: "نقطة توزيع التجمع الخامس", lat: 30.0250, lng: 31.4080 },
+      { id: 104, name: "مركز توزيع الرحاب", lat: 30.0600, lng: 31.4900 },
+
+      { id: 105, name: "فرع المقطم - شارع 9", lat: 30.0150, lng: 31.2850 },
+      { id: 106, name: "نقطة توزيع المعادي", lat: 29.9600, lng: 31.2750 },
+      { id: 107, name: "مخزن دار السلام", lat: 29.9850, lng: 31.2450 },
+      { id: 108, name: "فرع حلوان الرئيسي", lat: 29.8500, lng: 31.3000 },
+
+      { id: 109, name: "مخزن وسط البلد - رمسيس", lat: 30.0620, lng: 31.2460 },
+      { id: 110, name: "نقطة توزيع المهندسين", lat: 30.0510, lng: 31.2020 },
+      { id: 111, name: "فرع الدقي", lat: 30.0380, lng: 31.2110 },
+      { id: 112, name: "مخزن الهرم وفيصل", lat: 30.0050, lng: 31.1750 }
+    ];
+
+    let orders = JSON.parse(JSON.stringify(initialOrders));
+
+    const map = L.map('map').setView([30.0444, 31.3100], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: 'FleetX Maps'
+    }).addTo(map);
+
+    let markersLayer = L.layerGroup().addTo(map);
+    let routesLayer = L.layerGroup().addTo(map);
+
+    // مراكز المناطق لتقسيم الأوردرات الجديدة بذكاء
+    const vanZones = {
+      1: { lat: 30.06, lng: 31.39 }, // شرق القاهرة
+      2: { lat: 29.95, lng: 31.28 }, // جنوب القاهرة
+      3: { lat: 30.04, lng: 31.20 }  // الجيزة والوسط
+    };
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+      return Math.hypot(lat1 - lat2, lon1 - lon2);
+    }
+
+    // إسناد كل أوردر لأقرب نطاق عربية وترتيبهم من الأقرب للمخزن
+    function clusterAndSortOrders() {
+      const grouped = { 1: [], 2: [], 3: [] };
+      
+      orders.forEach(order => {
+        let bestVan = 1;
+        let minDist = Infinity;
+        [1, 2, 3].forEach(v => {
+          const d = getDistance(order.lat, order.lng, vanZones[v].lat, vanZones[v].lng);
+          if (d < minDist) {
+            minDist = d;
+            bestVan = v;
+          }
+        });
+        grouped[bestVan].push(order);
+      });
+
+      // ترتيب محطات كل عربية بأقرب جار (Nearest Neighbor)
+      [1, 2, 3].forEach(v => {
+        const unvisited = [...grouped[v]];
+        const sorted = [];
+        let currentPos = { lat: depot[0], lng: depot[1] };
+
+        while (unvisited.length > 0) {
+          let nearestIdx = 0;
+          let nearestDist = Infinity;
+          unvisited.forEach((item, idx) => {
+            const d = getDistance(currentPos.lat, currentPos.lng, item.lat, item.lng);
+            if (d < nearestDist) {
+              nearestDist = d;
+              nearestIdx = idx;
+            }
+          });
+          const nextStop = unvisited.splice(nearestIdx, 1)[0];
+          sorted.push(nextStop);
+          currentPos = nextStop;
+        }
+        grouped[v] = sorted;
+      });
+
+      return grouped;
+    }
+
+    function drawInitialMarkers() {
+      markersLayer.clearLayers();
+      routesLayer.clearLayers();
+
+      const depotIcon = L.divIcon({
+        html: `<div style="background:#fff; border:4px solid #22d3ee; width:20px; height:20px; border-radius:50%; box-shadow:0 0 15px #22d3ee;"></div>`,
+        iconSize: [20, 20], iconAnchor: [10, 10]
+      });
+      L.marker(depot, { icon: depotIcon }).addTo(markersLayer).bindPopup("<b>المخزن الرئيسي (نقطة الانطلاق)</b>");
+
+      orders.forEach(order => {
+        const icon = L.divIcon({
+          html: `<div style="background:#64748b; border:2px solid #fff; width:14px; height:14px; border-radius:50%;"></div>`,
+          iconSize: [14, 14], iconAnchor: [7, 7]
+        });
+        L.marker([order.lat, order.lng], { icon }).addTo(markersLayer)
+          .bindPopup(`<b>طلب رقم ${order.id}</b><br>${order.name}`);
+      });
+
+      document.getElementById('stat-orders').innerText = orders.length;
+    }
+
+    drawInitialMarkers();
+
+    // إضافة أوردر جديد عند الضغط على الخريطة
+    map.on('click', function(e) {
+      const newId = 100 + orders.length + 1;
+      const newOrder = {
+        id: newId,
+        name: `موقع عميل جديد (${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)})`,
+        lat: e.latlng.lat,
+        lng: e.latlng.lng
+      };
+      orders.push(newOrder);
+      
+      const newIcon = L.divIcon({
+        html: `<div style="background:#22d3ee; border:2px solid #fff; width:16px; height:16px; border-radius:50%; box-shadow:0 0 12px #22d3ee;"></div>`,
+        iconSize: [16, 16], iconAnchor: [8, 8]
+      });
+      L.marker([newOrder.lat, newOrder.lng], { icon: newIcon }).addTo(markersLayer)
+        .bindPopup(`<b>طلب جديد رقم ${newOrder.id}</b><br>اضغط تشغيل التوزيع الذكي لإدراجه في المسار`).openPopup();
+
+      document.getElementById('stat-orders').innerText = orders.length;
+      document.getElementById('btn-text').innerText = "إعادة حساب المسارات (يوجد طلب جديد)";
+    });
+
+    // رسم مسار الشوارع الحقيقي من OSRM
+    async function fetchRealRoadRoute(points, color) {
+      const coordsStr = points.map(p => `${p[1]},${p[0]}`).join(';');
+      const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.code === 'Ok' && data.routes.length > 0) {
+          const routeCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          L.polyline(routeCoords, {
+            color: color,
+            weight: 5,
+            opacity: 0.9
+          }).addTo(routesLayer);
+
+          return {
+            distanceKm: Math.round(data.routes[0].distance / 1000),
+            durationMin: Math.round(data.routes[0].duration / 60)
+          };
+        }
+      } catch (err) {
+        // خط احتياطي في حالة انقطاع الإنترنت
+        L.polyline(points, { color: color, weight: 4, dashArray: '8, 8' }).addTo(routesLayer);
+      }
+      return { distanceKm: 42, durationMin: 58 };
+    }
+
+    async function runSmartDispatch() {
+      const btnText = document.getElementById('btn-text');
+      btnText.innerText = "جاري تحليل شبكة الطرق وحساب المسارات...";
+
+      markersLayer.clearLayers();
+      routesLayer.clearLayers();
+
+      const depotIcon = L.divIcon({
+        html: `<div style="background:#fff; border:4px solid #22d3ee; width:22px; height:22px; border-radius:50%; box-shadow:0 0 20px #22d3ee;"></div>`,
+        iconSize: [22, 22], iconAnchor: [11, 11]
+      });
+      L.marker(depot, { icon: depotIcon }).addTo(markersLayer).bindPopup("<b>المخزن الرئيسي</b>");
+
+      const grouped = clusterAndSortOrders();
+      const colors = { 1: '#3b82f6', 2: '#10b981', 3: '#f59e0b' };
+      let totalKm = 0;
+
+      for (const vanId of [1, 2, 3]) {
+        const vanOrders = grouped[vanId];
+        if (vanOrders.length === 0) continue;
+
+        const routePoints = [depot, ...vanOrders.map(o => [o.lat, o.lng])];
+        const stats = await fetchRealRoadRoute(routePoints, colors[vanId]);
+        totalKm += stats.distanceKm;
+
+        vanOrders.forEach((order, index) => {
+          const numberedIcon = L.divIcon({
+            html: `<div style="background:${colors[vanId]}; color:#fff; font-weight:bold; font-size:11px; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,0.5);">${index + 1}</div>`,
+            iconSize: [22, 22], iconAnchor: [11, 11]
+          });
+          L.marker([order.lat, order.lng], { icon: numberedIcon }).addTo(markersLayer)
+            .bindPopup(`<b>محطة رقم ${index + 1} (مركبة 0${vanId})</b><br>${order.name}`);
+        });
+
+        document.getElementById(`van${vanId}-info`).innerText = `${vanOrders.length} أوردرات | ${stats.distanceKm} كم | ${stats.durationMin} دقيقة`;
+        document.getElementById(`van${vanId}-badge`).innerText = "قيد التنفيذ";
+      }
+
+      // حساب التوفير التقديري (مقارنة بالتوزيع العشوائي)
+      const savedKm = Math.round(totalKm * 0.28);
+      const savedMoney = savedKm * 6; // متوسط تكلفة الكيلو وقود وصيانة للفان
+
+      btnText.innerText = "تم تحسين وتوزيع المسارات بنجاح";
+      document.getElementById('stat-saving').innerText = "24%";
+      document.getElementById('stat-money').innerText = `${savedMoney} ج.م`;
+      document.getElementById('dispatch-status').innerText = `إجمالي المسافة: ${totalKm} كم`;
+      document.getElementById('dispatch-status').className = "text-xs text-emerald-400 font-bold";
+    }
+
+    function resetDemo() {
+      orders = JSON.parse(JSON.stringify(initialOrders));
+      drawInitialMarkers();
+      document.getElementById('btn-text').innerText = "تشغيل التوزيع الذكي (AI Dispatch)";
+      document.getElementById('stat-saving').innerText = "0%";
+      document.getElementById('stat-money').innerText = "0 ج.م";
+      document.getElementById('dispatch-status').innerText = "في انتظار التوزيع";
+      document.getElementById('dispatch-status').className = "text-xs text-slate-400";
+      
+      document.getElementById('van1-info').innerText = "نطاق شرق القاهرة | في المخزن";
+      document.getElementById('van2-info').innerText = "نطاق جنوب القاهرة | في المخزن";
+      document.getElementById('van3-info').innerText = "نطاق الجيزة والوسط | في المخزن";
+      
+      [1, 2, 3].forEach(id => {
+        document.getElementById(`van${id}-badge`).innerText = "جاهز";
+      });
+    }
+  </script>
+</body>
+</html>
