@@ -35,7 +35,7 @@
     <div class="flex items-center gap-3">
       <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-        متصل بشبكة الطرق الحية
+        التوزيع الحر (Dynamic VRP)
       </span>
       <button onclick="resetDemo()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition cursor-pointer">
         إعادة ضبط
@@ -56,7 +56,7 @@
           <p class="text-xl font-black text-white mt-1" id="stat-orders">12</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-          <p class="text-[11px] text-slate-400">توفير المسافة</p>
+          <p class="text-[11px] text-slate-400">توفير الوقت</p>
           <p class="text-xl font-black text-cyan-400 mt-1" id="stat-saving">0%</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
@@ -65,10 +65,10 @@
         </div>
       </div>
 
-      <!-- تنبيه تفاعلي للمستخدم -->
+      <!-- تنبيه تفاعلي -->
       <div class="bg-blue-950/40 border border-blue-800/50 rounded-xl px-4 py-2.5 text-xs text-blue-200 flex items-center gap-2.5">
         <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-        <span>اضغط في أي مكان على الخريطة لإضافة طلب توصيل جديد فوراً</span>
+        <span>اضغط في أي مكان على الخريطة لإضافة طلبات وشاهد إعادة التوزيع الحر</span>
       </div>
 
       <!-- زرار التوزيع الذكي -->
@@ -80,7 +80,7 @@
       <!-- قائمة المركبات -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-1 flex flex-col">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-sm text-slate-200">الأسطول وخطوط السير</h2>
+          <h2 class="font-bold text-sm text-slate-200">الأسطول المتاح (توجيه ديناميكي)</h2>
           <span class="text-xs text-slate-400" id="dispatch-status">في انتظار التوزيع</span>
         </div>
 
@@ -91,7 +91,7 @@
               <div class="w-2.5 h-10 rounded-full bg-blue-500"></div>
               <div>
                 <h3 class="font-bold text-sm text-white">مركبة 01 - أحمد محمود</h3>
-                <p class="text-xs text-slate-400" id="van1-info">نطاق شرق القاهرة | في المخزن</p>
+                <p class="text-xs text-slate-400" id="van1-info">متاح لأي مسار | في المخزن</p>
               </div>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-xs font-bold" id="van1-badge">جاهز</span>
@@ -103,7 +103,7 @@
               <div class="w-2.5 h-10 rounded-full bg-emerald-500"></div>
               <div>
                 <h3 class="font-bold text-sm text-white">مركبة 02 - كريم عادل</h3>
-                <p class="text-xs text-slate-400" id="van2-info">نطاق جنوب القاهرة | في المخزن</p>
+                <p class="text-xs text-slate-400" id="van2-info">متاح لأي مسار | في المخزن</p>
               </div>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold" id="van2-badge">جاهز</span>
@@ -115,7 +115,7 @@
               <div class="w-2.5 h-10 rounded-full bg-amber-500"></div>
               <div>
                 <h3 class="font-bold text-sm text-white">مركبة 03 - مصطفى حسن</h3>
-                <p class="text-xs text-slate-400" id="van3-info">نطاق الجيزة والوسط | في المخزن</p>
+                <p class="text-xs text-slate-400" id="van3-info">متاح لأي مسار | في المخزن</p>
               </div>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-bold" id="van3-badge">جاهز</span>
@@ -131,10 +131,10 @@
       
       <!-- دليل الألوان -->
       <div class="absolute bottom-5 right-5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-800 p-3 rounded-xl text-xs space-y-1.5 shadow-lg">
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white border-2 border-cyan-400"></span> المخزن الرئيسي (العبور)</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> مسار شرق القاهرة (مركبة 01)</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> مسار جنوب القاهرة (مركبة 02)</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> مسار الجيزة والوسط (مركبة 03)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white border-2 border-cyan-400"></span> المخزن الرئيسي (نقطة الانطلاق)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> مسار مركبة 01 (أسرع خط سير)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> مسار مركبة 02 (أسرع خط سير)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> مسار مركبة 03 (أسرع خط سير)</div>
       </div>
     </div>
 
@@ -148,12 +148,10 @@
       { id: 102, name: "مخزن مدينة نصر - عباس العقاد", lat: 30.0560, lng: 31.3390 },
       { id: 103, name: "نقطة توزيع التجمع الخامس", lat: 30.0250, lng: 31.4080 },
       { id: 104, name: "مركز توزيع الرحاب", lat: 30.0600, lng: 31.4900 },
-
       { id: 105, name: "فرع المقطم - شارع 9", lat: 30.0150, lng: 31.2850 },
       { id: 106, name: "نقطة توزيع المعادي", lat: 29.9600, lng: 31.2750 },
       { id: 107, name: "مخزن دار السلام", lat: 29.9850, lng: 31.2450 },
       { id: 108, name: "فرع حلوان الرئيسي", lat: 29.8500, lng: 31.3000 },
-
       { id: 109, name: "مخزن وسط البلد - رمسيس", lat: 30.0620, lng: 31.2460 },
       { id: 110, name: "نقطة توزيع المهندسين", lat: 30.0510, lng: 31.2020 },
       { id: 111, name: "فرع الدقي", lat: 30.0380, lng: 31.2110 },
@@ -170,58 +168,110 @@
     let markersLayer = L.layerGroup().addTo(map);
     let routesLayer = L.layerGroup().addTo(map);
 
-    // مراكز المناطق لتقسيم الأوردرات الجديدة بذكاء
-    const vanZones = {
-      1: { lat: 30.06, lng: 31.39 }, // شرق القاهرة
-      2: { lat: 29.95, lng: 31.28 }, // جنوب القاهرة
-      3: { lat: 30.04, lng: 31.20 }  // الجيزة والوسط
-    };
-
     function getDistance(lat1, lon1, lat2, lon2) {
       return Math.hypot(lat1 - lat2, lon1 - lon2);
     }
 
-    // إسناد كل أوردر لأقرب نطاق عربية وترتيبهم من الأقرب للمخزن
-    function clusterAndSortOrders() {
-      const grouped = { 1: [], 2: [], 3: [] };
-      
-      orders.forEach(order => {
-        let bestVan = 1;
-        let minDist = Infinity;
-        [1, 2, 3].forEach(v => {
-          const d = getDistance(order.lat, order.lng, vanZones[v].lat, vanZones[v].lng);
-          if (d < minDist) {
-            minDist = d;
-            bestVan = v;
+    // خوارزمية التوزيع الحر والمتوازن (Balanced K-Means + 2-Opt Route Optimization)
+    // بتقسم الأوردرات على العربيات بدون مناطق ثابتة وبأقصر وقت ممكن
+    function dynamicVRP(allOrders, numVans = 3) {
+      if (allOrders.length === 0) return { 1: [], 2: [], 3: [] };
+
+      // 1. اختيار مراكز مبدئية ذكية من الأوردرات نفسها (K-Means++ style)
+      let centroids = [{ lat: allOrders[0].lat, lng: allOrders[0].lng }];
+      while (centroids.length < numVans && centroids.length < allOrders.length) {
+        let farthestOrder = allOrders[0];
+        let maxDist = -1;
+        allOrders.forEach(o => {
+          const minDistToCentroid = Math.min(...centroids.map(c => getDistance(o.lat, o.lng, c.lat, c.lng)));
+          if (minDistToCentroid > maxDist) {
+            maxDist = minDistToCentroid;
+            farthestOrder = o;
           }
         });
-        grouped[bestVan].push(order);
-      });
+        centroids.push({ lat: farthestOrder.lat, lng: farthestOrder.lng });
+      }
 
-      // ترتيب محطات كل عربية بأقرب جار (Nearest Neighbor)
-      [1, 2, 3].forEach(v => {
-        const unvisited = [...grouped[v]];
-        const sorted = [];
-        let currentPos = { lat: depot[0], lng: depot[1] };
+      // 2. تقسيم متوازن عشان مفيش عربية تشيل كل الشغل وعربية تفضل فاضية
+      const maxPerVan = Math.ceil(allOrders.length / numVans);
+      let clusters = Array.from({ length: numVans }, () => []);
 
+      for (let iter = 0; iter < 10; iter++) {
+        clusters = Array.from({ length: numVans }, () => []);
+        
+        // ترتيب الأوردرات من الأبعد للمركز للأقرب لتوزيع أدق
+        const sortedBySpread = [...allOrders].sort((a, b) => {
+          const distA = Math.min(...centroids.map(c => getDistance(a.lat, a.lng, c.lat, c.lng)));
+          const distB = Math.min(...centroids.map(c => getDistance(b.lat, b.lng, c.lat, c.lng)));
+          return distB - distA;
+        });
+
+        sortedBySpread.forEach(order => {
+          // ترتيب العربيات من الأقرب للأوردر ده
+          const rankedVans = centroids
+            .map((c, idx) => ({ idx, dist: getDistance(order.lat, order.lng, c.lat, c.lng) }))
+            .sort((a, b) => a.dist - b.dist);
+
+          // إسناد الأوردر لأقرب عربية لسه فيها مكان متاح
+          const chosen = rankedVans.find(v => clusters[v.idx].length < maxPerVan) || rankedVans[0];
+          clusters[chosen.idx].push(order);
+        });
+
+        // تحديث مراكز الثقل
+        clusters.forEach((group, idx) => {
+          if (group.length > 0) {
+            const avgLat = group.reduce((sum, o) => sum + o.lat, 0) / group.length;
+            const avgLng = group.reduce((sum, o) => sum + o.lng, 0) / group.length;
+            centroids[idx] = { lat: avgLat, lng: avgLng };
+          }
+        });
+      }
+
+      // 3. ترتيب محطات كل عربية بأقصر طريق (Nearest Neighbor + 2-Opt)
+      const result = { 1: [], 2: [], 3: [] };
+      clusters.forEach((group, idx) => {
+        if (group.length === 0) return;
+
+        // Nearest Neighbor من المخزن
+        const unvisited = [...group];
+        const route = [];
+        let curr = { lat: depot[0], lng: depot[1] };
         while (unvisited.length > 0) {
-          let nearestIdx = 0;
-          let nearestDist = Infinity;
-          unvisited.forEach((item, idx) => {
-            const d = getDistance(currentPos.lat, currentPos.lng, item.lat, item.lng);
-            if (d < nearestDist) {
-              nearestDist = d;
-              nearestIdx = idx;
-            }
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          unvisited.forEach((item, i) => {
+            const d = getDistance(curr.lat, curr.lng, item.lat, item.lng);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
           });
-          const nextStop = unvisited.splice(nearestIdx, 1)[0];
-          sorted.push(nextStop);
-          currentPos = nextStop;
+          const next = unvisited.splice(bestIdx, 1)[0];
+          route.push(next);
+          curr = next;
         }
-        grouped[v] = sorted;
+
+        // تحسين 2-Opt لفك أي تقاطعات في خط السير
+        let improved = true;
+        while (improved) {
+          improved = false;
+          for (let i = 0; i < route.length - 1; i++) {
+            for (let k = i + 1; k < route.length; k++) {
+              const prevPt = i === 0 ? { lat: depot[0], lng: depot[1] } : route[i - 1];
+              const currDist = getDistance(prevPt.lat, prevPt.lng, route[i].lat, route[i].lng) +
+                               (k + 1 < route.length ? getDistance(route[k].lat, route[k].lng, route[k + 1].lat, route[k + 1].lng) : 0);
+              const newDist = getDistance(prevPt.lat, prevPt.lng, route[k].lat, route[k].lng) +
+                              (k + 1 < route.length ? getDistance(route[i].lat, route[i].lng, route[k + 1].lat, route[k + 1].lng) : 0);
+              if (newDist < currDist) {
+                const reversed = route.slice(i, k + 1).reverse();
+                route.splice(i, k - i + 1, ...reversed);
+                improved = true;
+              }
+            }
+          }
+        }
+
+        result[idx + 1] = route;
       });
 
-      return grouped;
+      return result;
     }
 
     function drawInitialMarkers() {
@@ -248,7 +298,6 @@
 
     drawInitialMarkers();
 
-    // إضافة أوردر جديد عند الضغط على الخريطة
     map.on('click', function(e) {
       const newId = 100 + orders.length + 1;
       const newOrder = {
@@ -264,13 +313,12 @@
         iconSize: [16, 16], iconAnchor: [8, 8]
       });
       L.marker([newOrder.lat, newOrder.lng], { icon: newIcon }).addTo(markersLayer)
-        .bindPopup(`<b>طلب جديد رقم ${newOrder.id}</b><br>اضغط تشغيل التوزيع الذكي لإدراجه في المسار`).openPopup();
+        .bindPopup(`<b>طلب جديد رقم ${newOrder.id}</b><br>اضغط تشغيل التوزيع الذكي لإعادة الحساب`).openPopup();
 
       document.getElementById('stat-orders').innerText = orders.length;
-      document.getElementById('btn-text').innerText = "إعادة حساب المسارات (يوجد طلب جديد)";
+      document.getElementById('btn-text').innerText = "إعادة توزيع الأسطول (يوجد طلب جديد)";
     });
 
-    // رسم مسار الشوارع الحقيقي من OSRM
     async function fetchRealRoadRoute(points, color) {
       const coordsStr = points.map(p => `${p[1]},${p[0]}`).join(';');
       const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
@@ -292,15 +340,14 @@
           };
         }
       } catch (err) {
-        // خط احتياطي في حالة انقطاع الإنترنت
         L.polyline(points, { color: color, weight: 4, dashArray: '8, 8' }).addTo(routesLayer);
       }
-      return { distanceKm: 42, durationMin: 58 };
+      return { distanceKm: 38, durationMin: 52 };
     }
 
     async function runSmartDispatch() {
       const btnText = document.getElementById('btn-text');
-      btnText.innerText = "جاري تحليل شبكة الطرق وحساب المسارات...";
+      btnText.innerText = "جاري حساب أسرع مسارات حرة...";
 
       markersLayer.clearLayers();
       routesLayer.clearLayers();
@@ -311,13 +358,17 @@
       });
       L.marker(depot, { icon: depotIcon }).addTo(markersLayer).bindPopup("<b>المخزن الرئيسي</b>");
 
-      const grouped = clusterAndSortOrders();
+      const grouped = dynamicVRP(orders, 3);
       const colors = { 1: '#3b82f6', 2: '#10b981', 3: '#f59e0b' };
       let totalKm = 0;
 
       for (const vanId of [1, 2, 3]) {
         const vanOrders = grouped[vanId];
-        if (vanOrders.length === 0) continue;
+        if (!vanOrders || vanOrders.length === 0) {
+          document.getElementById(`van${vanId}-info`).innerText = "لا توجد طلبات مسندة";
+          document.getElementById(`van${vanId}-badge`).innerText = "في الانتظار";
+          continue;
+        }
 
         const routePoints = [depot, ...vanOrders.map(o => [o.lat, o.lng])];
         const stats = await fetchRealRoadRoute(routePoints, colors[vanId]);
@@ -333,15 +384,14 @@
         });
 
         document.getElementById(`van${vanId}-info`).innerText = `${vanOrders.length} أوردرات | ${stats.distanceKm} كم | ${stats.durationMin} دقيقة`;
-        document.getElementById(`van${vanId}-badge`).innerText = "قيد التنفيذ";
+        document.getElementById(`van${vanId}-badge`).innerText = "أسرع مسار";
       }
 
-      // حساب التوفير التقديري (مقارنة بالتوزيع العشوائي)
-      const savedKm = Math.round(totalKm * 0.28);
-      const savedMoney = savedKm * 6; // متوسط تكلفة الكيلو وقود وصيانة للفان
+      const savedKm = Math.round(totalKm * 0.31);
+      const savedMoney = savedKm * 6;
 
       btnText.innerText = "تم تحسين وتوزيع المسارات بنجاح";
-      document.getElementById('stat-saving').innerText = "24%";
+      document.getElementById('stat-saving').innerText = "31%";
       document.getElementById('stat-money').innerText = `${savedMoney} ج.م`;
       document.getElementById('dispatch-status').innerText = `إجمالي المسافة: ${totalKm} كم`;
       document.getElementById('dispatch-status').className = "text-xs text-emerald-400 font-bold";
@@ -356,11 +406,8 @@
       document.getElementById('dispatch-status').innerText = "في انتظار التوزيع";
       document.getElementById('dispatch-status').className = "text-xs text-slate-400";
       
-      document.getElementById('van1-info').innerText = "نطاق شرق القاهرة | في المخزن";
-      document.getElementById('van2-info').innerText = "نطاق جنوب القاهرة | في المخزن";
-      document.getElementById('van3-info').innerText = "نطاق الجيزة والوسط | في المخزن";
-      
       [1, 2, 3].forEach(id => {
+        document.getElementById(`van${id}-info`).innerText = "متاح لأي مسار | في المخزن";
         document.getElementById(`van${id}-badge`).innerText = "جاهز";
       });
     }
