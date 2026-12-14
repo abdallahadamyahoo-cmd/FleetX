@@ -35,7 +35,7 @@
     <div class="flex items-center gap-3">
       <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-        التوزيع الحر (Dynamic VRP)
+        تحليل المسارات البديلة (Eco-Routing)
       </span>
       <button onclick="resetDemo()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition cursor-pointer">
         إعادة ضبط
@@ -52,23 +52,23 @@
       <!-- كروت الإحصائيات -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-          <p class="text-[11px] text-slate-400">أوردرات اليوم</p>
+          <p class="text-[11px] text-slate-400">الطلبات النشطة</p>
           <p class="text-xl font-black text-white mt-1" id="stat-orders">12</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-          <p class="text-[11px] text-slate-400">توفير الوقت</p>
-          <p class="text-xl font-black text-cyan-400 mt-1" id="stat-saving">0%</p>
+          <p class="text-[11px] text-slate-400">إجمالي المسافة</p>
+          <p class="text-xl font-black text-cyan-400 mt-1" id="stat-km">0 كم</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-          <p class="text-[11px] text-slate-400">توفير الوقود اليومي</p>
-          <p class="text-xl font-black text-emerald-400 mt-1" id="stat-money">0 ج.م</p>
+          <p class="text-[11px] text-slate-400">كفاءة الوقود (Eco)</p>
+          <p class="text-xl font-black text-emerald-400 mt-1" id="stat-eco">0%</p>
         </div>
       </div>
 
       <!-- تنبيه تفاعلي -->
       <div class="bg-blue-950/40 border border-blue-800/50 rounded-xl px-4 py-2.5 text-xs text-blue-200 flex items-center gap-2.5">
         <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-        <span>اضغط في أي مكان على الخريطة لإضافة طلبات وشاهد إعادة التوزيع الحر</span>
+        <span>اضغط على الخريطة لإضافة طلبات أو احذف من القائمة لاختبار الدقة الفعلية</span>
       </div>
 
       <!-- زرار التوزيع الذكي -->
@@ -80,8 +80,8 @@
       <!-- قائمة المركبات -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-1 flex flex-col">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-sm text-slate-200">الأسطول المتاح (توجيه ديناميكي)</h2>
-          <span class="text-xs text-slate-400" id="dispatch-status">في انتظار التوزيع</span>
+          <h2 class="font-bold text-sm text-slate-200">الأسطول ونسب توفير المسار</h2>
+          <button onclick="clearAllOrders()" class="text-xs text-rose-400 hover:text-rose-300 cursor-pointer">تفريغ الطلبات</button>
         </div>
 
         <div id="vans-list" class="space-y-3 overflow-y-auto custom-scrollbar max-h-[360px]">
@@ -132,9 +132,9 @@
       <!-- دليل الألوان -->
       <div class="absolute bottom-5 right-5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-800 p-3 rounded-xl text-xs space-y-1.5 shadow-lg">
         <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white border-2 border-cyan-400"></span> المخزن الرئيسي (نقطة الانطلاق)</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> مسار مركبة 01 (أسرع خط سير)</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> مسار مركبة 02 (أسرع خط سير)</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> مسار مركبة 03 (أسرع خط سير)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> مسار مركبة 01</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> مسار مركبة 02</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> مسار مركبة 03</div>
       </div>
     </div>
 
@@ -172,14 +172,28 @@
       return Math.hypot(lat1 - lat2, lon1 - lon2);
     }
 
-    // خوارزمية التوزيع الحر والمتوازن (Balanced K-Means + 2-Opt Route Optimization)
-    // بتقسم الأوردرات على العربيات بدون مناطق ثابتة وبأقصر وقت ممكن
+    // نموذج حساب استهلاك الوقود النسبي بناءً على المسافة ومتوسط السرعة (مثل خوارزميات Eco-Routing)
+    function estimateFuelIndex(distanceMeters, durationSeconds) {
+      if (durationSeconds <= 0 || distanceMeters <= 0) return 0;
+      const distKm = distanceMeters / 1000;
+      const avgSpeedKmh = distKm / (durationSeconds / 3600);
+      
+      // منحنى كفاءة المحرك: السرعة المثالية 65 كم/س، الزحمة الشديدة أو السرعة المفرطة ترفع الاستهلاك
+      let efficiencyPenalty = 1.0;
+      if (avgSpeedKmh < 25) efficiencyPenalty = 1.35;      // زحمة وتوقف متكرر
+      else if (avgSpeedKmh < 45) efficiencyPenalty = 1.15; // طرق داخلية متوسطة
+      else if (avgSpeedKmh <= 85) efficiencyPenalty = 1.0; // سرعة انسيابية مثالية
+      else efficiencyPenalty = 1.22;                       // سرعة عالية ومقاومة هواء
+
+      return distKm * efficiencyPenalty;
+    }
+
     function dynamicVRP(allOrders, numVans = 3) {
       if (allOrders.length === 0) return { 1: [], 2: [], 3: [] };
+      const activeVans = Math.min(numVans, allOrders.length);
 
-      // 1. اختيار مراكز مبدئية ذكية من الأوردرات نفسها (K-Means++ style)
       let centroids = [{ lat: allOrders[0].lat, lng: allOrders[0].lng }];
-      while (centroids.length < numVans && centroids.length < allOrders.length) {
+      while (centroids.length < activeVans) {
         let farthestOrder = allOrders[0];
         let maxDist = -1;
         allOrders.forEach(o => {
@@ -192,14 +206,11 @@
         centroids.push({ lat: farthestOrder.lat, lng: farthestOrder.lng });
       }
 
-      // 2. تقسيم متوازن عشان مفيش عربية تشيل كل الشغل وعربية تفضل فاضية
-      const maxPerVan = Math.ceil(allOrders.length / numVans);
-      let clusters = Array.from({ length: numVans }, () => []);
+      const maxPerVan = Math.ceil(allOrders.length / activeVans);
+      let clusters = Array.from({ length: activeVans }, () => []);
 
       for (let iter = 0; iter < 10; iter++) {
-        clusters = Array.from({ length: numVans }, () => []);
-        
-        // ترتيب الأوردرات من الأبعد للمركز للأقرب لتوزيع أدق
+        clusters = Array.from({ length: activeVans }, () => []);
         const sortedBySpread = [...allOrders].sort((a, b) => {
           const distA = Math.min(...centroids.map(c => getDistance(a.lat, a.lng, c.lat, c.lng)));
           const distB = Math.min(...centroids.map(c => getDistance(b.lat, b.lng, c.lat, c.lng)));
@@ -207,32 +218,27 @@
         });
 
         sortedBySpread.forEach(order => {
-          // ترتيب العربيات من الأقرب للأوردر ده
           const rankedVans = centroids
             .map((c, idx) => ({ idx, dist: getDistance(order.lat, order.lng, c.lat, c.lng) }))
             .sort((a, b) => a.dist - b.dist);
 
-          // إسناد الأوردر لأقرب عربية لسه فيها مكان متاح
           const chosen = rankedVans.find(v => clusters[v.idx].length < maxPerVan) || rankedVans[0];
           clusters[chosen.idx].push(order);
         });
 
-        // تحديث مراكز الثقل
         clusters.forEach((group, idx) => {
           if (group.length > 0) {
-            const avgLat = group.reduce((sum, o) => sum + o.lat, 0) / group.length;
-            const avgLng = group.reduce((sum, o) => sum + o.lng, 0) / group.length;
-            centroids[idx] = { lat: avgLat, lng: avgLng };
+            centroids[idx] = {
+              lat: group.reduce((sum, o) => sum + o.lat, 0) / group.length,
+              lng: group.reduce((sum, o) => sum + o.lng, 0) / group.length
+            };
           }
         });
       }
 
-      // 3. ترتيب محطات كل عربية بأقصر طريق (Nearest Neighbor + 2-Opt)
       const result = { 1: [], 2: [], 3: [] };
       clusters.forEach((group, idx) => {
         if (group.length === 0) return;
-
-        // Nearest Neighbor من المخزن
         const unvisited = [...group];
         const route = [];
         let curr = { lat: depot[0], lng: depot[1] };
@@ -248,7 +254,6 @@
           curr = next;
         }
 
-        // تحسين 2-Opt لفك أي تقاطعات في خط السير
         let improved = true;
         while (improved) {
           improved = false;
@@ -267,7 +272,6 @@
             }
           }
         }
-
         result[idx + 1] = route;
       });
 
@@ -313,21 +317,43 @@
         iconSize: [16, 16], iconAnchor: [8, 8]
       });
       L.marker([newOrder.lat, newOrder.lng], { icon: newIcon }).addTo(markersLayer)
-        .bindPopup(`<b>طلب جديد رقم ${newOrder.id}</b><br>اضغط تشغيل التوزيع الذكي لإعادة الحساب`).openPopup();
+        .bindPopup(`<b>طلب جديد رقم ${newOrder.id}</b><br>اضغط تشغيل التوزيع الذكي`).openPopup();
 
       document.getElementById('stat-orders').innerText = orders.length;
-      document.getElementById('btn-text').innerText = "إعادة توزيع الأسطول (يوجد طلب جديد)";
+      document.getElementById('btn-text').innerText = "إعادة حساب المسارات (يوجد طلب جديد)";
     });
 
-    async function fetchRealRoadRoute(points, color) {
+    // جلب المسار الرئيسي والمسارات البديلة من OSRM ومقارنة استهلاك الوقود الحقيقي
+    async function fetchEcoRoute(points, color) {
       const coordsStr = points.map(p => `${p[1]},${p[0]}`).join(';');
-      const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+      // طلب المسارات البديلة الحقيقية alternatives=true
+      const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson&alternatives=true`;
 
       try {
         const res = await fetch(url);
         const data = await res.json();
         if (data.code === 'Ok' && data.routes.length > 0) {
-          const routeCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          const primaryRoute = data.routes[0];
+          const primaryFuel = estimateFuelIndex(primaryRoute.distance, primaryRoute.duration);
+
+          let chosenRoute = primaryRoute;
+          let ecoSavingPercent = 0;
+
+          // إذا وجد سيرفر الطرق مسارات بديلة حقيقية، نقارن استهلاك الوقود بينها
+          if (data.routes.length > 1) {
+            data.routes.slice(1).forEach(alt => {
+              const altFuel = estimateFuelIndex(alt.distance, alt.duration);
+              if (altFuel < primaryFuel) {
+                const saving = ((primaryFuel - altFuel) / primaryFuel) * 100;
+                if (saving > ecoSavingPercent) {
+                  ecoSavingPercent = Math.round(saving);
+                  chosenRoute = alt;
+                }
+              }
+            });
+          }
+
+          const routeCoords = chosenRoute.geometry.coordinates.map(c => [c[1], c[0]]);
           L.polyline(routeCoords, {
             color: color,
             weight: 5,
@@ -335,19 +361,23 @@
           }).addTo(routesLayer);
 
           return {
-            distanceKm: Math.round(data.routes[0].distance / 1000),
-            durationMin: Math.round(data.routes[0].duration / 60)
+            distanceKm: Math.round(chosenRoute.distance / 1000),
+            durationMin: Math.round(chosenRoute.duration / 60),
+            ecoPercent: ecoSavingPercent,
+            fuelScore: estimateFuelIndex(chosenRoute.distance, chosenRoute.duration),
+            baselineFuel: primaryFuel
           };
         }
       } catch (err) {
         L.polyline(points, { color: color, weight: 4, dashArray: '8, 8' }).addTo(routesLayer);
       }
-      return { distanceKm: 38, durationMin: 52 };
+      return { distanceKm: 0, durationMin: 0, ecoPercent: 0, fuelScore: 0, baselineFuel: 0 };
     }
 
     async function runSmartDispatch() {
+      if (orders.length === 0) return;
       const btnText = document.getElementById('btn-text');
-      btnText.innerText = "جاري حساب أسرع مسارات حرة...";
+      btnText.innerText = "جاري مقارنة المسارات البديلة وحساب الكفاءة...";
 
       markersLayer.clearLayers();
       routesLayer.clearLayers();
@@ -360,7 +390,10 @@
 
       const grouped = dynamicVRP(orders, 3);
       const colors = { 1: '#3b82f6', 2: '#10b981', 3: '#f59e0b' };
+      
       let totalKm = 0;
+      let totalBaselineFuel = 0;
+      let totalChosenFuel = 0;
 
       for (const vanId of [1, 2, 3]) {
         const vanOrders = grouped[vanId];
@@ -371,8 +404,11 @@
         }
 
         const routePoints = [depot, ...vanOrders.map(o => [o.lat, o.lng])];
-        const stats = await fetchRealRoadRoute(routePoints, colors[vanId]);
+        const stats = await fetchEcoRoute(routePoints, colors[vanId]);
+        
         totalKm += stats.distanceKm;
+        totalBaselineFuel += stats.baselineFuel;
+        totalChosenFuel += stats.fuelScore;
 
         vanOrders.forEach((order, index) => {
           const numberedIcon = L.divIcon({
@@ -383,28 +419,39 @@
             .bindPopup(`<b>محطة رقم ${index + 1} (مركبة 0${vanId})</b><br>${order.name}`);
         });
 
-        document.getElementById(`van${vanId}-info`).innerText = `${vanOrders.length} أوردرات | ${stats.distanceKm} كم | ${stats.durationMin} دقيقة`;
-        document.getElementById(`van${vanId}-badge`).innerText = "أسرع مسار";
+        const ecoTag = stats.ecoPercent > 0 ? ` | توفير وقود ${stats.ecoPercent}%` : ` | المسار الأمثل المباشر`;
+        document.getElementById(`van${vanId}-info`).innerText = `${vanOrders.length} طلبات | ${stats.distanceKm} كم | ${stats.durationMin} دقيقة${ecoTag}`;
+        document.getElementById(`van${vanId}-badge`).innerText = stats.ecoPercent > 0 ? `Eco -${stats.ecoPercent}%` : "مسار مباشر";
       }
 
-      const savedKm = Math.round(totalKm * 0.31);
-      const savedMoney = savedKm * 6;
+      // حساب النسبة المئوية الحقيقية للتوفير على مستوى الأسطول كله
+      let realEcoPercentage = 0;
+      if (totalBaselineFuel > 0 && totalChosenFuel < totalBaselineFuel) {
+        realEcoPercentage = Math.round(((totalBaselineFuel - totalChosenFuel) / totalBaselineFuel) * 100);
+      }
 
-      btnText.innerText = "تم تحسين وتوزيع المسارات بنجاح";
-      document.getElementById('stat-saving').innerText = "31%";
-      document.getElementById('stat-money').innerText = `${savedMoney} ج.م`;
-      document.getElementById('dispatch-status').innerText = `إجمالي المسافة: ${totalKm} كم`;
-      document.getElementById('dispatch-status').className = "text-xs text-emerald-400 font-bold";
+      btnText.innerText = "تم حساب المسارات بنجاح";
+      document.getElementById('stat-km').innerText = `${totalKm} كم`;
+      document.getElementById('stat-eco').innerText = `${realEcoPercentage}%`;
+    }
+
+    function clearAllOrders() {
+      orders = [];
+      drawInitialMarkers();
+      document.getElementById('stat-km').innerText = "0 كم";
+      document.getElementById('stat-eco').innerText = "0%";
+      [1, 2, 3].forEach(id => {
+        document.getElementById(`van${id}-info`).innerText = "لا توجد طلبات مسندة";
+        document.getElementById(`van${id}-badge`).innerText = "في الانتظار";
+      });
     }
 
     function resetDemo() {
       orders = JSON.parse(JSON.stringify(initialOrders));
       drawInitialMarkers();
       document.getElementById('btn-text').innerText = "تشغيل التوزيع الذكي (AI Dispatch)";
-      document.getElementById('stat-saving').innerText = "0%";
-      document.getElementById('stat-money').innerText = "0 ج.م";
-      document.getElementById('dispatch-status').innerText = "في انتظار التوزيع";
-      document.getElementById('dispatch-status').className = "text-xs text-slate-400";
+      document.getElementById('stat-km').innerText = "0 كم";
+      document.getElementById('stat-eco').innerText = "0%";
       
       [1, 2, 3].forEach(id => {
         document.getElementById(`van${id}-info`).innerText = "متاح لأي مسار | في المخزن";
